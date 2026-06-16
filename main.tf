@@ -2,7 +2,6 @@ module "datarobot_infra" {
   source = "datarobot-oss/dr-infra/aws"
 
   name                  = var.name
-  domain_name           = local.domain_name
   availability_zones    = local.azs
   network_address_space = var.vpc_cidr
 
