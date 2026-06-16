@@ -1,0 +1,202 @@
+global:
+  domain: ${domain}
+
+  externalSecretStore:
+    path: /sts/${name}
+    provider:
+      aws:
+        region: ${region}
+
+  filestore:
+    environment:
+      S3_HOST: s3-fips.${region}.amazonaws.com
+      S3_REGION: ${region}
+      S3_BUCKET: ${s3_bucket}
+
+  serviceAccount:
+    annotations:
+      eks.amazonaws.com/role-arn: ${app_role_arn}
+
+  postgresql:
+    hostname: ${postgres_endpoint}
+
+  redis:
+    hostname: ${redis_endpoint}
+
+  mongodb:
+    hosts:
+      - ${mongodb_endpoint}
+
+build-service:
+  buildService:
+    envApp:
+      secret:
+        LOGS_BUCKET: ${s3_bucket}
+        POSTGRES_HOST: ${postgres_endpoint}
+      normal:
+        IBS_AWS_REGION: ${region}
+
+core:
+  config_env_vars:
+    IMAGE_BUILDER_CUSTOM_MODELS_REGISTRY_HOST: ${ibs_registry}
+    IMAGE_BUILDER_CUSTOM_MODELS_ENVIRONMENT_REGISTRY_REPO: ${ibs_repository}/base-image
+    IMAGE_BUILDER_CUSTOM_MODELS_REGISTRY_REPO: ${ibs_repository}/managed-image
+    IMAGE_BUILDER_EPHEMERAL_CUSTOM_MODELS_REGISTRY_REPO: ${ibs_repository}/ephemeral-image
+    IMAGE_BUILDER_CUSTOM_APPLICATION_REGISTRY_REPO: ${ibs_repository}/custom-apps-managed-image
+    IMAGE_BUILDER_CUSTOM_JOB_EXECUTION_REGISTRY_REPO: ${ibs_repository}/custom-jobs/managed-image
+
+    CSP_SPARK_SAFER_CUSTOM_IMAGE_HOST: ${ibs_registry}
+    CSP_SPARK_SAFER_CUSTOM_IMAGE_REPO: ${ibs_repository}/spark-batch-image
+  networkPolicy:
+    extraEgress:
+    - to:
+      - ipBlock:
+          cidr: 172.20.0.1/32 # kube-apiserver
+      - ipBlock:
+          cidr: ${vpc_cidr} # interface endpoints
+%{ for cidr in s3_cidrs ~}
+      - ipBlock:
+          cidr: ${cidr}
+%{ endfor ~}
+      ports:
+      - port: 443
+        protocol: TCP
+    - to:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: observability
+      - podSelector:
+          matchLabels:
+            app.kubernetes.io/name: opentelemetry-collector
+            component: agent-collector
+      ports:
+      - port: 4317
+        protocol: TCP
+    drJobsEgress:
+    - to:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: ${dr_namespace}
+    - to:
+      - ipBlock:
+          cidr: ${vpc_cidr} # VPC interface endpoints
+%{ for cidr in s3_cidrs ~}
+      - ipBlock:
+          cidr: ${cidr}
+%{ endfor ~}
+      ports:
+      - port: 443
+        protocol: TCP
+  services:
+    mongodb:
+      cidr:
+%{ for cidr in mongodb_cidrs ~}
+      - ${cidr}
+%{ endfor ~}
+      port: 27017
+    postgresql:
+      cidr:
+%{ for cidr in postgres_cidrs ~}
+      - ${cidr}
+%{ endfor ~}
+      port: 5432
+    redis:
+      cidr:
+%{ for cidr in redis_cidrs ~}
+      - ${cidr}
+%{ endfor ~}
+      port: 6379
+
+core-integration-tasks:
+  datarobot_license: ${datarobot_license}
+
+notebooks:
+  global:
+    deployment:
+      common:
+        envVars:
+          WEBSOCKET_BROKER_HOST: ${redis_endpoint}
+
+  networking:
+    notebookResource:
+      kernelDenyList:
+        - cidr: ${vpc_cidr}
+    mongoDB:
+      ipCIDRs:
+%{ for cidr in mongodb_cidrs ~}
+      - ${cidr}
+%{ endfor ~}
+      ports:
+      - 27017
+    redis:
+      ipCIDRs:
+%{ for cidr in redis_cidrs ~}
+      - ${cidr}
+%{ endfor ~}
+      ports:
+      - 6379
+
+nbx-websockets:
+  networkPolicy:
+    enabled: true
+  redisCluster:
+    ipCIDR: ${vpc_cidr} # 10.X.52.0/23 should cover it but the chart shouldn't require a single CIDR anyways
+    port: 6379
+  configs:
+    data:
+      WEBSOCKET_BROKER_HOST: ${redis_endpoint}
+
+nbx-operator:
+  runner:
+    configMap:
+      WEBSOCKET_BROKER_HOST: ${redis_endpoint}
+
+buzok-llm-gateway:
+  enabled: true
+  llmGateway:
+    providers:
+      aws:
+        credentials: {"endpoints": [{"region": "${region}",  "role_arn": "${genai_role_arn}", "access_key_id": "", "secret_access_key": "","use_fips_endpoint":true}] }
+
+buzok-onprem:
+  buzok-worker:
+    services:
+      mongo:
+        host: ${mongodb_endpoint}
+      redis:
+        host: ${redis_endpoint}
+    largeLanguageModels:
+      aws:
+        credentials: {"endpoints": [{"region": "${region}",  "role_arn": ${genai_role_arn}", "access_key_id": "", "secret_access_key": "","use_fips_endpoint":true}] }
+
+blob-view-service:
+  mongodb:
+    host: ${mongodb_endpoint}
+  env:
+    BVS_OBJECT_STORE_ROOT:
+      value: ${s3_bucket}
+
+compute-spark:
+  enabled: false
+  services:
+    postgresql:
+      hostname: ${postgres_endpoint}
+  serviceAccount:
+    annotations:
+      eks.amazonaws.com/role-arn: ${app_role_arn}
+  third_parties:
+    aws:
+      aws_default_region: ${region}
+      aws_region: ${region}
+  config_env_vars:
+    SPARK_CUSTOMER_IAM_ROLE: ${app_role_arn}
+    SPARK_NETWORK_AWS_SUBNET_IDS: ${spark_subnets}
+    SPARK_NETWORK_AWS_SECURITY_GROUPS: ${spark_sg}
+    SPARK_BLOB_STORAGE: s3://${s3_bucket}
+    BATCH_SPARK_IMAGE_REPO: ${ibs_registry}/${name}/spark-batch-image
+
+rsyslog:
+  services:
+    postgresql:
+      hostname: ${postgres_endpoint}
+

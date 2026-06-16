@@ -1,0 +1,114 @@
+#!/bin/bash
+
+# install mongod
+echo "Installing mongod..."
+cat << EOF > /etc/yum.repos.d/mongodb-enterprise-7.0.repo
+[mongodb-enterprise-7.0]
+name=MongoDB Repository
+baseurl=https://repo.mongodb.com/yum/redhat/8/mongodb-enterprise/7.0/\$basearch/
+gpgcheck=1
+enabled=1
+gpgkey=https://pgp.mongodb.com/server-7.0.asc
+EOF
+
+yum install -y mongodb-enterprise mongodb-mongosh-shared-openssl11
+
+# mount data directory
+echo "Mounting /data..."
+mkfs.xfs /dev/nvme2n1
+mkdir /data
+mount /dev/nvme2n1 /data
+echo /dev/nvme2n1 /data xfs defaults,noatime 0 0 | tee -a /etc/fstab
+chown mongod:mongod /data
+
+# certs
+echo "Copying certs..."
+cat << EOF > /etc/ssl/mongodb.pem
+${mongodb_certificate}
+${mongodb_certificate_chain}
+${mongodb_private_key}
+EOF
+chown mongod:mongod /etc/ssl/mongodb.pem
+
+echo -n "${mongodb_certificate_chain}" > /etc/ssl/mongodb-ca.crt
+chown mongod:mongod /etc/ssl/mongodb-ca.crt
+
+# mongod.conf
+echo "Configuring /etc/mongod.conf..."
+cat << EOF > /etc/mongod.conf
+auditLog:
+  destination: file
+  format: JSON
+  path: /data/auditLog.json
+
+systemLog:
+  destination: file
+  logAppend: true
+  logRotate: reopen
+  path: /var/log/mongodb/mongod.log
+
+storage:
+  dbPath: /data
+  directoryPerDB: false
+
+security:
+  clusterAuthMode: x509
+  javascriptEnabled: true
+
+processManagement:
+  timeZoneInfo: /usr/share/zoneinfo
+
+net:
+  bindIp: localhost,mongodb-${instance}.${domain}
+  tls:
+    mode: requireTLS
+    certificateKeyFile: /etc/ssl/mongodb.pem
+    CAFile: /etc/ssl/mongodb-ca.crt
+    clusterFile: /etc/ssl/mongodb.pem
+    allowConnectionsWithoutCertificates: true
+    FIPSMode: true
+    disabledProtocols: TLS1_0,TLS1_1
+
+replication:
+  replSetName: rs0
+EOF
+
+# logrotate
+echo "Configuring /etc/logrotate.d/mongod..."
+cat << EOF > /etc/logrotate.d/mongod
+/var/log/mongodb/mongod.log {
+    rotate 7
+    daily
+    missingok
+    create 0600 mongod mongod
+    delaycompress
+    compress
+    postrotate
+        systemctl kill -s USR1 mongod
+    endscript
+}
+EOF
+
+# start mongod
+echo "Starting mongod..."
+systemctl start mongod
+echo "Sleeping for 60 seconds while mongod starts..."
+sleep 60
+
+# initiate replicaset on first instance
+if [[ $instance -eq 0 ]]; then
+
+  echo "Initiating replica set..."
+  mongosh --tls --tlsCAFile /etc/ssl/mongodb-ca.crt --tlsAllowInvalidHostnames --eval "rs.initiate({_id: 'rs0', members: [$(for i in $(seq 0 $((${instance_count}-1))); do echo -n {_id: $i, host: \"mongodb-$i.${domain}\"},; done)]})"
+
+fi
+
+echo "Sleeping for 30 seconds while replica set initiates..."
+sleep 30
+
+# create initial admin user
+# try this on each instance because we aren't sure which one is primary
+echo "Creating admin user..."
+mongosh --tls --tlsCAFile /etc/ssl/mongodb-ca.crt --tlsAllowInvalidHostnames --eval "db = db.getSiblingDB('admin'); db.createUser({user: '${mongodb_user}', pwd: '${mongodb_password}', roles: [{role: 'root', db: 'admin'}]})"
+
+${additional_user_data}

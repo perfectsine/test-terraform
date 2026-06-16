@@ -1,0 +1,6 @@
+DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '${username}') THEN CREATE ROLE ${username}; END IF; END $$;
+GRANT ${username} TO postgres;
+ALTER USER ${username} WITH LOGIN PASSWORD '${password}';
+SELECT 'CREATE DATABASE ${database}' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = '${database}')\gexec
+ALTER DATABASE ${database} OWNER TO ${username};
+GRANT ALL PRIVILEGES ON DATABASE ${database} TO ${username};

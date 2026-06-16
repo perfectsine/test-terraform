@@ -1,0 +1,77 @@
+spec:
+  inputs:
+    tenant:
+      description: "STS tenant name"
+      options:
+        - drawsusgw1dev 
+        - drawsusgw1stg
+      default: drawsusgw1dev
+    additional_tf_args:
+      description: "Additional TF arguments to pass to the terraform plan command"
+      default:
+---
+
+stages:
+  - validate
+  - plan
+  - apply
+  - destroy
+
+cache:
+ key: terraform
+ paths:
+   - .terraform
+
+before_script:
+  - microdnf update || true
+  - microdnf install yum-utils unzip git
+  - yum-config-manager --add-repo https://rpm.releases.hashicorp.com/RHEL/hashicorp.repo
+  - microdnf install terraform
+  - terraform init -backend-config=./tenants/$[[ inputs.tenant ]]/backend.config -reconfigure
+
+validate:
+  stage: validate
+  tags: 
+  - shared
+  script:
+    - terraform validate
+  only:
+    - merge_requests
+
+plan:
+  stage: plan
+  tags: 
+  - shared
+  script:
+    - terraform plan -var-file=./tenants/$[[ inputs.tenant ]]/terraform.tfvars -out=tfplan $[[ inputs.additional_tf_args ]]
+  artifacts:
+    paths:
+      - tfplan
+  only:
+    - main
+
+apply:
+  stage: apply
+  tags: 
+  - shared
+  script:
+    - terraform apply tfplan
+  dependencies:
+    - plan
+  artifacts:
+    paths:
+      - base_datarobot_prime_values.yaml
+      - $[[ inputs.tenant ]]_datarobot_prime_values.yaml
+  only:
+    - main
+  when: manual
+
+destroy:
+  stage: destroy
+  tags: 
+  - shared
+  script:
+    - terraform destroy -var-file=./tenants/$[[ inputs.tenant ]]/terraform.tfvars -auto-approve
+  only:
+    - main
+  when: manual

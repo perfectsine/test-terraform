@@ -1,0 +1,64 @@
+global:
+  image:
+    registry: ${registry_url}
+crds:
+  migration:
+    enabled: false
+admissionController:
+  initContainer:
+    image:
+      repository: sts/ghcr.io/kyverno/kyvernopre
+  container:
+    image:
+      repository: sts/datarobotdev/mirror_ironbank_opensource_kyverno
+backgroundController:
+  image:
+    repository: sts/datarobotdev/mirror_ironbank_opensource_kyverno_kyverno_background-controller
+  securityContext:
+    runAsUser: 1000
+cleanupController:
+  image:
+    repository: sts/datarobotdev/mirror_ironbank_opensource_kyverno_kyverno_cleanup-controller
+  securityContext:
+    runAsUser: 1000
+reportsController:
+  image:
+    repository: sts/datarobotdev/mirror_ironbank_opensource_kyverno_kyverno_reports-controller
+  securityContext:
+    runAsUser: 1000
+policyReportsCleanup:
+  enabled: false
+  image:
+    repository: sts/datarobotdev/mirror_chainguard_datarobot.com_kubectl-fips
+    tag: 1.31.4
+webhooksCleanup:
+  enabled: false
+  image:
+    repository: sts/datarobotdev/mirror_chainguard_datarobot.com_kubectl-fips
+    tag: 1.31.4
+cleanupJobs:
+  admissionReports:
+    enabled: false
+    image:
+      repository: sts/datarobotdev/mirror_chainguard_datarobot.com_kubectl-fips
+      tag: 1.31.4
+  clusterAdmissionReports:
+    enabled: false
+    image:
+      repository: sts/datarobotdev/mirror_chainguard_datarobot.com_kubectl-fips
+      tag: 1.31.4
+  updateRequests:
+    enabled: false
+    image:
+      repository: sts/datarobotdev/mirror_chainguard_datarobot.com_kubectl-fips
+      tag: 1.31.4
+  ephemeralReports:
+    enabled: false
+    image:
+      repository: sts/datarobotdev/mirror_chainguard_datarobot.com_kubectl-fips
+      tag: 1.31.4
+  clusterEphemeralReports:
+    enabled: false
+    image:
+      repository: sts/datarobotdev/mirror_chainguard_datarobot.com_kubectl-fips
+      tag: 1.31.4

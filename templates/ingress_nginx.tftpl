@@ -1,0 +1,9 @@
+controller:
+  image:
+    registry: ${registry_url}/sts/datarobotdev
+    image: mirror_ironbank_afrl-dcgs_stream_ingress-nginx-controller
+    tag: v1.11.3
+    digest: sha256:c97f195cc09eb6c3ab744c752d81b91688600eb2496baa417a0e620e7c665625
+  service:
+    annotations:
+      service.beta.kubernetes.io/aws-load-balancer-ssl-negotiation-policy: ELBSecurityPolicy-TLS13-1-2-FIPS-2023-04

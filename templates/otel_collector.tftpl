@@ -1,0 +1,52 @@
+image:
+  repository: ${registry_url}/sts/datarobotdev/mirror_chainguard_datarobot.com_opentelemetry-collector-contrib-fips
+  tag: "0.128"
+mode: daemonset
+# needed for logsCollection
+securityContext:
+  readOnlyRootFilesystem: true
+  runAsGroup: 0
+  runAsNonRoot: false
+  runAsUser: 0
+  privileged: true
+extraEnvs:
+  - name: ELASTIC_API_KEY
+    valueFrom:
+      secretKeyRef:
+        name: elasticsearch-api-key
+        key: api_key
+presets:
+  kubeletMetrics:
+    enabled: true
+  kubernetesAttributes:
+    enabled: true
+  logsCollection:
+    enabled: true
+config:
+  # receivers:
+  #   draudit:
+  #     targets:
+  #       - endpoint: "http://datarobot-public-api.dr-core:8004/api/v2"
+  #         method: GET
+  #         collection_interval: 60s
+  exporters:
+    elasticsearch:
+      endpoint: https://10.0.10.198:9200
+      api_key: "$${env:ELASTIC_API_KEY}"
+      tls:
+        insecure_skip_verify: true # until we can get DNS working
+  processors:
+    cumulativetodelta:
+  service:
+    pipelines:
+      traces:
+        exporters: 
+          - elasticsearch
+      metrics:
+        processors:
+          - cumulativetodelta
+        exporters:
+          - elasticsearch
+      logs:
+        exporters:
+          - elasticsearch

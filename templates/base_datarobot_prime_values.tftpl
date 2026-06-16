@@ -1,0 +1,662 @@
+
+global:
+  customCARootCertBundle:
+    configMap: ca-cert-bundle
+
+  externalSecretStore:
+    enabled: true
+    kind: SecretStore
+    provider:
+      aws:
+        service: SecretsManager
+
+  filestore:
+    type: s3
+    environment:
+      S3_PORT: "443"
+
+  imageRegistry: ${container_registry}
+  imageProject: sts/datarobot
+  imageCredentials:
+    name: ""
+    externalSecret: false
+
+  networkPolicy:
+    enabled: true
+
+  opentelemetry:
+    enabled: false
+
+  serviceAccount:
+    name: dr-irsa-connect-sa
+
+  postgresql:
+    internal: false
+    tls: true
+    ca_cert_path: /datarobot/tls/ca-cert-bundle.crt
+  redis:
+    internal: false
+    sentinel:
+      enabled: false
+    tls: true
+    ca_cert_path: /datarobot/tls/ca-cert-bundle.crt
+  mongodb:
+    internal: false
+    tls: true
+    ca_cert_path: /datarobot/tls/ca-cert-bundle.crt
+    connect_method: "mongodb+srv"
+
+apigateway:
+  ingress:
+    enabled: false
+
+build-service:
+  buildService:
+    networkPolicy:
+      enabled: true
+    envApp:
+      secret:
+        BUILDKIT_OCI_WORKER_SNAPSHOTTER: native
+
+# pod-metering-agent:
+#   enabled: true
+#   extraMetricLabels:
+#     # `sts_project_name` will be used to filter out usage metering data for
+#     # a specific STS customer for the needs of Billing at Salesforce side.
+#     - name: sts_project_name
+#       value: "{{ $sys.deployment.resourceID }}"
+
+core:
+  config_env_vars:
+    # custom CA
+    CA_KEYFILE_PATH: /datarobot/tls/ca-cert-bundle.crt
+    BACKEND_TLS_CERTS_DIR: /datarobot/tls/
+
+    # FedRAMP
+    ENABLE_FIPS_140_2_MODE: true
+    DISABLE_TRACEBACKS_IN_FRIENDLY_ERRORS: true
+    WEB_UI_SESSION_LIFE_TIME: "600"
+    DRIVER_VERIFY_JAR_FILES: true
+    ENABLE_LAST_LOGIN_NOTIFICATION: true
+    ENFORCE_CSRF_VALIDATION: true
+
+    ENABLE_PROJECT_IMPORT: true
+    ENABLE_PROJECT_EXPORT: true
+
+    # Distributed SAFER config
+    ENABLE_SAFER_DISTRIBUTED_MODE: true
+    # Feature Discovery & Incremental Learning integration
+    ENABLE_FEATURE_DISCOVERY_WITH_INCREMENTAL_LEARNING: true
+
+    # Monitoring
+    # AM_PUSHGATEWAY_URL: "observability-v2-prometheus-pushgateway.observability.svc.cluster.local:9091"
+    # SMTP configuration
+    # SMTP_MODE: SMTP_STARTTLS
+    # SMTP_ADDRESS: email-smtp.us-gov-west-1.amazonaws.com
+    # SMTP_PORT: "587"
+    # SMTP_USER: AKIATTC5NIIYFG6OQDWZ
+    # SMTP_PASSWORD: smtp-password
+    DEFAULT_SENDER: support@datarobotgov.com
+    DEFAULT_SUPPORT: support@datarobotgov.com
+    # statsd
+    # STATSD_ENABLED: true
+    # STATSD_HOST: observability-v2-otel-statsd.observability.svc.cluster.local
+    # STATSD_PORT: 8125
+    # STATSD_NAME: saas
+    # Ingest Limits
+    DEFAULT_UPLOAD_SIZE: "10737418240" # 10 GB by default
+    MAX_CONTENT_LENGTH: "107374182400"
+    MAX_CONTENT_LENGTH_CATALOG: "107374182400"
+    MAX_DATASET_WRANGLING_SIZE: "107374182400" # https://datarobot.atlassian.net/issues/DM-14647
+    MAX_DECOMPRESSED_SIZE: "107374182400"
+    BATCH_PREDICTIONS_DATASET_READER_STREAMER_MAX_SIZE: "107374182400"
+    DATASET_REFRESH_SNAPSHOT_MAX_SIZE: "107374182400"
+    S3_CHUNK_SIZE: "12582912"
+    SECURE_WORKER_CONTAINER_MEMORY_LIMIT: "248000" # https://datarobot.atlassian.net/wiki/spaces/SSMOI/pages/5756878872/On-Prem+Node+Setup+10.X
+    # Allow admin users to see across organizations
+    ENABLE_TIME_SERIES_CLUSTERING: true
+    ENABLE_TIME_SERIES_SYSTEMWIDE: true
+    ENABLE_MLOPS_PRICING_5: true
+    ENABLE_DOWNLOADABLE_PPS: true
+    ENABLE_EXTERNAL_MODEL_SNOWFLAKE_INTEGRATION: true
+    ENABLE_PERMA_DELETE: true
+    DATAROBOT_PRIME: true
+    ENABLE_CUSTOM_INFERENCE_MODEL: true
+    ENABLE_CUSTOM_INFERENCE_MODEL_REPLICAS_FOR_BATCH_PREDICTIONS: true
+    ENABLE_CUSTOM_INFERENCE_UNSTRUCTURED_MODEL: true
+    ENABLE_CUSTOM_MODEL_DEPENDENCY_MANAGEMENT: true
+    ENABLE_CUSTOM_MODEL_GITLAB_INTEGRATION: true
+    ENABLE_MLOPS: true
+    ENABLE_ORDINARY_REGRESSION_CLASSIFICATION: true
+    ENABLE_ORGANIZATION_UAM: true
+    ENABLE_MULTICATEGORICAL: true
+    ENABLE_MODEL_DEPLOYMENTS: true
+    ENABLE_UNLIMITED_MULTICLASS: true
+    ENABLE_NOTEBOOKS_CODESPACES: true
+    ENABLE_USE_CASE_ADMIN_VIEW_CONTROLS: true
+    ENABLE_EXECUTION_ENVIRONMENTS_FROM_IMAGE_URI: true
+
+    ENABLE_DATA_REGISTRY_WRANGLING: true
+    ENABLE_HIDE_CLASSIC_UI: true
+    ENABLE_COMMAND_SEARCH_PALETTE_ASSETS: true
+    ENABLE_GENAI_EXPERIMENTATION: true
+
+    DATAROBOT_SSL: true
+
+    # SSO (please see https://datarobot.atlassian.net/browse/COPS-14390)
+    ENABLE_SAML_SSO: false # Always false; old feature
+
+    # Global SSO
+    ENABLE_ENHANCED_GLOBAL_SAML_SSO: true
+
+    # Enhanced SSO (not global; supports multiple Orgs)
+    ENABLE_ENHANCED_SAML_SSO: false
+    ENABLE_ENHANCED_SAML_SSO_ON_PREM: false
+
+    # GPU Support
+    ENABLE_GPU_WORKERS: false
+    ENABLE_NOTEBOOKS_GPU: false
+    ENABLE_EXECMANAGER_GPU: false
+    ENABLE_DEDICATED_GPU_BLUEPRINTS: false
+    MAX_GPU_WORKERS: 2
+    ENABLE_CUSTOM_MODEL_GPU_INFERENCE: false
+    CUSTOM_MODEL_GPU_INFERENCE: false
+    MLOPS_RESOURCE_REQUEST_BUNDLES: false
+
+    KUBEWORKERS_GPU_INSTANCE_TOLERATIONS: nvidia.com/gpu=true:NoExecute
+    KUBEWORKERS_GPU_INSTANCE_SELECTOR_LIST: "datarobot.com/node-capability=gpu"
+
+    # Code-First GenAI (please see https://datarobot.atlassian.net/browse/STS-133)
+    ENABLE_MULTITENANCY_PRIVACY: false
+    ENABLE_CUSTOM_MODELS: true
+    ENABLE_MMM_MODEL_PACKAGE_EXPORT: true
+    ENABLE_MMM_MODEL_PACKAGE_IMPORT: true
+    ENABLE_MLOPS_MANAGEMENT_AGENT: true
+    ENABLE_COMPLIANCE_DOCUMENTATION: true
+    ENABLE_CODE_GENERATION: true
+    ENABLE_KERAS_TRAINING_DASHBOARD: true
+    ENABLE_AUTOML_CLUSTERING: true
+    ENABLE_APPSBUILDER_SERVICE: true
+    ENABLE_CUSTOM_MODEL_NATIVE_LEGACY_CONVERSION: true
+    ENABLE_CUSTOM_MODEL_GITHUB_CI_CD: true
+    TIME_SERIES_AVAILABLE: true
+    ENABLE_NOTEBOOKS_FILESYSTEM_MANAGEMENT: true
+    ENABLE_CUSTOM_MODEL_RUNTIME_PARAMETERS: true
+    ENABLE_PUBLIC_NETWORK_ACCESS_FOR_ALL_CUSTOM_MODELS: true
+    ENABLE_MLOPS_TEXT_GENERATION_TARGET_TYPE: true
+    ENABLE_UXR_CUSTOM_JOBS_AND_CUSTOM_MODEL_WORKSHOP: true
+    ENABLE_CUSTOM_APPS: true
+    ENABLE_MMM_DATA_QUALITY: true
+    MMM_ACTUALS_INPUT_BATCH_SIZE: 10
+    ENABLE_S3_INGESTION: true
+
+    # MLOps Agents
+    MLOPS_AGENTS_REGISTRY_HOST: ${container_registry}
+    MANAGEMENT_AGENT_DOCKER_IMAGE_REPO: sts/mlops-management-agent
+    TRACKING_AGENT_DOCKER_IMAGE_REPO: sts/mlops-tracking-agent
+
+    # Enable Custom Tasks
+    ENABLE_CUSTOM_TASKS_ON_PREM: true
+
+    # Default Serverless Env
+    CREATE_DEFAULT_SERVERLESS_PREDICTION_ENVIRONMENT: "True"
+
+    # Enable GenAI
+    ENABLE_BYO_EMBEDDINGS: true
+    ENABLE_CUSTOM_APPS_RUNTIME_PARAMETERS: true
+    ENABLE_CUSTOM_APPS_WORKSHOP: true
+    ENABLE_CUSTOM_MODEL_FEATURE_FILTERING: true
+    ENABLE_CUSTOM_MODEL_PREDICT_RESPONSE_EXTRA_MODEL_OUTPUT: true
+    ENABLE_DOCUMENT_INGEST: true
+    ENABLE_QA_APP_TEMPLATE_FROM_REGISTRY: true
+    ENABLE_LLM_ASSESSMENT: true
+    ENABLE_MLOPS_ACTUALS_STORAGE: true
+    ENABLE_MMM_GLOBAL_MODELS_IN_MODEL_REGISTRY: true
+    ENABLE_MODERATION_GUARDRAILS: true
+    ENABLE_PLAYGROUNDS_REDESIGN: true
+    ENABLE_MMM_VDB_DEPLOYMENT_TYPE: true
+    ENABLE_GENAI_AGENTIC_WORKFLOW: true
+    ENABLE_MMM_AGENTIC_WORKFLOW_TRACING: true
+    ENABLE_MLOPS_AGENTIC_WORKFLOW: true
+    ENABLE_MMM_OTEL_COMPLIANT_METRICS_AND_LOGS: true
+    ENABLE_LLM_GATEWAY: true
+    ENABLE_MLOPS_RESOURCE_REQUEST_BUNDLES: true
+    ENABLE_UXR_ADVANCED_TUNING: true
+
+    # Enable Max Predictions (https://datarobot.atlassian.net/browse/COPS-15263)
+    PREDICTION_API_MONITOR_RAW_MAX_FEATURES: 500
+    PREDICTION_API_POST_MAX_FEATURES: 500
+    # https://datarobot.atlassian.net/browse/STS-228
+    NEXT_STEPS_WORKERS: 10
+
+    # Enable Snowplow Metrics (https://datarobot.atlassian.net/browse/COPS-15775)
+    # ANALYTICS_SERVER_URL: "analytics.datarobot.com"
+    # ANALYTICS_API_KEY: "sts_<+serviceVariables.sts_project_name>"
+
+    # TEMP FIX
+    REDIS_DEFAULT_MASTER_NAME: "redis0"
+
+    # Compute Spark config
+    CSP_SPARK_APP_EXEC_DISK_GB: '200'
+
+    # Enable NIM models
+    ENABLE_NIM_MODELS: true
+
+    # GPU Custom Models
+    # LRS_GPU_CONTAINER_SIZES: |-
+    #   [
+    #     {
+    #         "id": "DRAWS_g4dn.xlarge_frac1_regular",
+    #         "name": "GPU - S",
+    #         "description": "1 x NVIDIA T4 | 16GB VRAM | 3 CPU | 10GB RAM",
+    #         "gpu_maker": "nvidia",
+    #         "gpu_type_label": "nvidia-t4-x",
+    #         "gpu_count": 1,
+    #         "gpu_memory_mb": 16384,
+    #         "cpu_count": 3,
+    #         "memory_mb": 10240,
+    #         "use_cases": ["customModel"],
+    #     },
+    #     {
+    #         "id": "DRAWS_g4dn.2xlarge_frac1_regular",
+    #         "name": "GPU - M",
+    #         "description": "1 x NVIDIA T4 | 16GB VRAM | 7 CPU | 26GB RAM",
+    #         "gpu_maker": "nvidia",
+    #         "gpu_type_label": "nvidia-t4-2x",
+    #         "gpu_count": 1,
+    #         "gpu_memory_mb": 16384,
+    #         "cpu_count": 7,
+    #         "memory_mb": 26624,
+    #         "use_cases": ["customModel"],
+    #     }
+    #   ]
+
+    # LRS_CPU_CONTAINER_SIZES: |-
+    #   [
+    #     {
+    #       "id": "cpu.nano",
+    #       "name": "XXS",
+    #       "description": "1 CPU | 128MB RAM",
+    #       "cpu_count": 1,
+    #       "memory_mb": 128,
+    #       "use_cases": ["customModel", "customJob", "customApplication"]
+    #     },
+    #     {
+    #       "id": "cpu.micro",
+    #       "name": "XS",
+    #       "description": "1 CPU | 256MB RAM",
+    #       "cpu_count": 1,
+    #       "memory_mb": 256,
+    #       "use_cases": ["customModel", "customJob", "customApplication"]
+    #     },
+    #     {
+    #       "id": "cpu.small",
+    #       "name": "S",
+    #       "description": "1 CPU | 512MB RAM",
+    #       "cpu_count": 1,
+    #       "memory_mb": 512,
+    #       "use_cases": ["customModel", "customJob", "customApplication"]
+    #     },
+    #     {
+    #       "id": "cpu.medium",
+    #       "name": "M",
+    #       "description": "1 CPU | 1GB RAM",
+    #       "cpu_count": 1,
+    #       "memory_mb": 1024,
+    #       "use_cases": ["customModel", "customJob", "customApplication"]
+    #     },
+    #     {
+    #       "id": "cpu.large",
+    #       "name": "L",
+    #       "description": "2 CPU | 1.5GB RAM",
+    #       "cpu_count": 2,
+    #       "memory_mb": 1512,
+    #       "use_cases": ["customModel", "customJob", "customApplication"]
+    #     },
+    #     {
+    #       "id": "cpu.xlarge",
+    #       "name": "XL",
+    #       "description": "2 CPU | 2GB RAM",
+    #       "cpu_count": 2,
+    #       "memory_mb": 2048,
+    #       "use_cases": ["customModel", "customJob", "customApplication"]
+    #     },
+    #     {
+    #       "id": "cpu.2xlarge",
+    #       "name": "XXL",
+    #       "description": "2 CPU | 3GB RAM",
+    #       "cpu_count": 2,
+    #       "memory_mb": 3072,
+    #       "use_cases": ["customModel", "customJob", "customApplication"]
+    #     },
+    #     {
+    #       "id": "cpu.3xlarge",
+    #       "name": "3XL",
+    #       "description": "2 CPU | 4GB RAM",
+    #       "cpu_count": 2,
+    #       "memory_mb": 4086,
+    #       "use_cases": ["customModel", "customJob", "customApplication"]
+    #     },
+    #     {
+    #       "id": "cpu.4xlarge",
+    #       "name": "4XL",
+    #       "description": "2 CPU | 6GB RAM",
+    #       "cpu_count": 2,
+    #       "memory_mb": 6144,
+    #       "use_cases": ["customModel", "customJob", "customApplication"]
+    #     },
+    #     {
+    #       "id": "cpu.5xlarge",
+    #       "name": "5XL",
+    #       "description": "2 CPU | 8GB RAM",
+    #       "cpu_count": 2,
+    #       "memory_mb": 8192,
+    #       "use_cases": ["customModel", "customJob", "customApplication"]
+    #     },
+    #     {
+    #       "id": "cpu.6xlarge",
+    #       "name": "6XL",
+    #       "description": "2 CPU | 10GB RAM",
+    #       "cpu_count": 2,
+    #       "memory_mb": 10240,
+    #       "use_cases": ["customModel", "customJob", "customApplication"]
+    #     },
+    #     {
+    #       "id": "cpu.7xlarge",
+    #       "name": "7XL",
+    #       "description": "2 CPU | 12GB RAM",
+    #       "cpu_count": 2,
+    #       "memory_mb": 12288,
+    #       "use_cases": ["customModel", "customJob", "customApplication"]
+    #     },
+    #     {
+    #       "id": "cpu.8xlarge",
+    #       "name": "8XL",
+    #       "description": "2 CPU | 14GB RAM",
+    #       "cpu_count": 2,
+    #       "memory_mb": 14336,
+    #       "use_cases": ["customModel", "customJob", "customApplication"]
+    #     },
+    #     {
+    #       "id": "cpu.16xlarge",
+    #       "name": "16XL",
+    #       "description": "4 CPU | 28GB RAM",
+    #       "cpu_count": 4,
+    #       "memory_mb": 28672,
+    #       "use_cases": ["customModel", "customJob"]
+    #     },
+    #     {
+    #       "id": "DRAWS_r6a.4xlarge_frac8_regular",
+    #       "name": "2x8",
+    #       "description": "2 CPU | 8 GiB RAM",
+    #       "cpu_count": 2,
+    #       "memory_mb": 8192,
+    #       "use_cases": ["sparkApplication"]
+    #     },
+    #     {
+    #       "id": "DRAWS_r6a.4xlarge_frac4_regular",
+    #       "name": "4x16",
+    #       "description": "4 CPU | 16 GiB RAM",
+    #       "cpu_count": 4,
+    #       "memory_mb": 16384,
+    #       "use_cases": ["sparkApplication"]
+    #     }
+    #   ]
+    # MMW_CPU_RESOURCE_BUNDLES: |-
+    #   [
+    #     {
+    #       "id": "DRAWS_r6a.4xlarge_frac16_regular",
+    #       "name": "1x8",
+    #       "description": "1 CPU | 8 GiB RAM",
+    #       "cpu_count": 1,
+    #       "memory_mb": 8192,
+    #       "use_cases": ["modelingMachineWorker"]
+    #     },
+    #     {
+    #       "id": "DRAWS_r6a.4xlarge_frac8_regular",
+    #       "name": "2x16",
+    #       "description": "2 CPU | 16 GiB RAM",
+    #       "cpu_count": 2,
+    #       "memory_mb": 16384,
+    #       "use_cases": ["modelingMachineWorker"]
+    #     },
+    #     {
+    #       "id": "DRAWS_r6a.4xlarge_frac5.33_regular",
+    #       "name": "3x24",
+    #       "description": "3 CPU | 24 GiB RAM",
+    #       "cpu_count": 3,
+    #       "memory_mb": 24576,
+    #       "use_cases": ["modelingMachineWorker"]
+    #     },
+    #     {
+    #       "id": "DRAWS_r6a.4xlarge_frac4_regular",
+    #       "name": "4x32",
+    #       "description": "4 CPU | 32 GiB RAM",
+    #       "cpu_count": 4,
+    #       "memory_mb": 32768,
+    #       "use_cases": ["modelingMachineWorker"]
+    #     },
+    #     {
+    #       "id": "DRAWS_r6a.4xlarge_frac3.2_regular",
+    #       "name": "5x40",
+    #       "description": "5 CPU | 40 GiB RAM",
+    #       "cpu_count": 5,
+    #       "memory_mb": 40960,
+    #       "use_cases": ["modelingMachineWorker"]
+    #     },
+    #     {
+    #       "id": "DRAWS_r6a.4xlarge_frac2.67_regular",
+    #       "name": "6x48",
+    #       "description": "6 CPU | 48 GiB RAM",
+    #       "cpu_count": 6,
+    #       "memory_mb": 49152,
+    #       "use_cases": ["modelingMachineWorker"]
+    #     },
+    #     {
+    #       "id": "DRAWS_r6a.4xlarge_frac2.29_regular",
+    #       "name": "7x56",
+    #       "description": "7 CPU | 56 GiB RAM",
+    #       "cpu_count": 7,
+    #       "memory_mb": 57344,
+    #       "use_cases": ["modelingMachineWorker"]
+    #     },
+    #     {
+    #       "id": "DRAWS_r6a.4xlarge_frac2_regular",
+    #       "name": "8x64",
+    #       "description": "8 CPU | 64 GiB RAM",
+    #       "cpu_count": 8,
+    #       "memory_mb": 65536,
+    #       "use_cases": ["modelingMachineWorker"]
+    #     },
+    #     {
+    #       "id": "DRAWS_r6a.4xlarge_frac1_regular",
+    #       "name": "16x128",
+    #       "description": "16 CPU | 128 GiB RAM",
+    #       "cpu_count": 16,
+    #       "memory_mb": 131072,
+    #       "use_cases": ["modelingMachineWorker"]
+    #     }
+    #   ]
+    # PREDICTION_CPU_RESOURCE_BUNDLES: |-
+    #   [
+    #     {
+    #       "id": "DRAWS_r6a.4xlarge_frac114.29_regular",
+    #       "name": "0.14x1.16",
+    #       "description": "0.14 CPU | 1.16 GiB RAM",
+    #       "cpu_count": 0.14,
+    #       "memory_mb": 1192,
+    #       "use_cases": ["predictionAPI"]
+    #     },
+    #     {
+    #       "id": "DRAWS_r6a.4xlarge_frac16_regular",
+    #       "name": "1x8",
+    #       "description": "1 CPU | 8 GiB RAM",
+    #       "cpu_count": 1,
+    #       "memory_mb": 8192,
+    #       "use_cases": ["predictionAPI"]
+    #     },
+    #     {
+    #       "id": "DRAWS_r6a.4xlarge_frac8_regular",
+    #       "name": "2x16",
+    #       "description": "2 CPU | 16 GiB RAM",
+    #       "cpu_count": 2,
+    #       "memory_mb": 16384,
+    #       "use_cases": ["predictionAPI"]
+    #     }
+    #   ]
+    # DEFAULT_PREDICTION_API_RESOURCE_BUNDLE_ID: DRAWS_r6a.4xlarge_frac114.29_regular
+
+core-integration-tasks:
+  jobs:
+    setup:
+      externalSecret: false
+
+queue-exec-manager:
+  component:
+    qw:
+      resources:
+        limits:
+          cpu: 4
+          memory: 24Gi
+        requests:
+          cpu: 2
+          memory: 4Gi
+
+prediction-server:
+  component:
+    server:
+      replicaCount: 3
+      autoscaling:
+        minReplicas: 3
+      computeResources:
+        # -- Set the amount of memory required by a single worker (api container).
+        # -- The memory request/limit is calculated using the formula: cpu * memoryPerCpu
+        memoryPerCpu: 8192
+
+notebooks:
+  global:
+    deployment:
+      common:
+        envVars:
+          TELEMETRY_ENABLED: false
+#          TELEMETRY_EXPORTER: otlp
+#          TELEMETRY_OTLP_PROTOCOL: grpc
+#          TELEMETRY_OTLP__PROTOCOL: grpc
+#          TELEMETRY_OTLP_ENDPOINT: observability-v2-otel-deployment.observability.svc.cluster.local:4317
+#          TELEMETRY_OTLP__ENDPOINT: observability-v2-otel-deployment.observability.svc.cluster.local:4317
+#          TELEMETRY_OTLP_INSECURE: true
+#          TELEMETRY_OTLP__INSECURE: true
+#          TELEMETRY_METRIC_EXPORT_INTERVAL: 5000
+          WEBSOCKET_BROKER_TYPE: redis
+          WEBSOCKET_BROKER_SSL: true
+
+  orchestrator:
+    configs:
+      data:
+        NOTEBOOK_RUNNER__NOTEBOOK_IMPORT_ACCESS_HOST: nbx-notebook-import
+
+nbx-websockets:
+  configs:
+    data:
+      WEBSOCKET_BROKER_TYPE: redis
+      WEBSOCKET_BROKER_SSL: true
+      # TELEMETRY_ENABLED: true
+      # TELEMETRY_OTLP__ENDPOINT: observability-v2-otel-deployment.observability.svc.cluster.local:4317
+      # TELEMETRY_OTLP__INSECURE: true
+
+nbx-operator:
+  runner:
+    configMap:
+      # TELEMETRY_ENABLED: true
+      # TELEMETRY_OTLP__ENDPOINT: observability-v2-otel-deployment.observability.svc.cluster.local:4317
+      # TELEMETRY_OTLP__INSECURE: true
+      WEBSOCKET_BROKER_TYPE: redis
+      WEBSOCKET_BROKER_SSL: true
+
+buzok-llm-gateway:
+  enabled: true
+  llmGateway:
+    providers:
+      anthropic:
+        enabled: false
+      aws:
+        enabled: true
+        credentialsSecureConfigName:
+      google:
+        enabled: false
+      azure:
+        enabled: false
+buzok-onprem:
+  enabled: true
+  # buzok-web:
+  #   opentelemetry: &opentelemetry
+  #     enabled: true
+  #     exporterEndpoint: "http://observability-v2-otel-deployment.observability.svc.cluster.local:4317"
+  buzok-worker:
+    jobs:
+      job-migration-execution-environments:
+        enable: false
+      job-migration-static-files:
+        enable: false
+    services:
+      mongo:
+        user: pcs-mongodb
+        useSrv: true
+      redis:
+        tls: true
+        cluster: false
+        useSentinel: false
+    largeLanguageModels:
+      metering:
+        enabled: true
+      aws:
+        credentialsSecureConfigName:
+      gcp:
+        credentialsSecureConfigName:
+      azure:
+        credentialsSecureConfigName:
+    # opentelemetry: *opentelemetry
+
+blob-view-service:
+  mongodb:
+    schema: "mongodb+srv"
+
+compute-spark:
+  livyImage:
+    registry: ${container_registry}
+    project: sts/datarobot
+  config_env_vars:
+    SPARK_CW_LOG_ENABLED: false
+    SPARK_CW_LOG_GROUP: ""
+  third_parties:
+    third_party: "aws"
+
+rsyslog:
+  networkPolicy:
+    enabled: true
+
+elasticsearch:
+  sysctlImage:
+    enabled: true
+  master:
+    replicaCount: 3
+    resources:
+      requests:
+        cpu: 500m
+        memory: 4096Mi
+      limits:
+        cpu: 1000m
+        memory: 4096Mi
+    heapSize: 2048m
+
+entitlement-api:
+  enabled: true
+  clusterEnv: dev
+  enabled: false # requires Cilium to be installed
+
+network-policy-consumer-service:
+  enabled: false
+
+rsyslog:
+  config_env_vars:
+    PGSQL_USE_TLS: true

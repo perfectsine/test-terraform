@@ -1,0 +1,24 @@
+image:
+  repository: ${registry_url}/sts/datarobotdev/mirror_ironbank_opensource_kubernetes-sigs_aws-ebs-csi-driver
+  tag: v1.37.0
+sidecars:
+  provisioner:
+    image:
+      repository: ${registry_url}/sts/datarobotdev/mirror_ironbank_opensource_kubernetes-sigs_sig-storage_csi-provisioner
+      tag: v3.6.3
+  nodeDriverRegistrar:
+    image:
+      repository: ${registry_url}/sts/datarobotdev/mirror_ironbank_opensource_kubernetes-sigs_sig-storage_csi-node-driver-registrar
+      tag: v2.9.3
+  livenessProbe:
+    image:
+      repository: ${registry_url}/sts/datarobotdev/mirror_ironbank_opensource_kubernetes-sigs_sig-storage_livenessprobe
+      tag: v2.11.0
+  resizer:
+    image:
+      repository: ${registry_url}/sts/datarobotdev/mirror_ironbank_opensource_kubernetes-sigs_sig-storage_csi-resizer
+      tag: v1.9.3
+  attacher:
+    image:
+      repository: ${registry_url}/sts/datarobotdev/mirror_ironbank_opensource_kubernetes-sigs_sig-storage_csi-attacher
+      tag: v4.4.3
